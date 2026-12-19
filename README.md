@@ -11,7 +11,7 @@ Use the [compiler and provider revision used in CI](.github/actions/compiler/act
 not the bootstrap CLI from PyPI. To build that toolchain once:
 
 ```sh
-cargo install --locked --git https://github.com/spore-lang/spore --rev 7cf40ffcfbb73c1001a03e0e304240d7bc403b25 spore
+cargo install --locked --git https://github.com/spore-lang/spore --rev c6218a2f39bd344d33a19216d22fdd24dfb0d92a spore
 ```
 
 From this repository, with `spore` on PATH:
