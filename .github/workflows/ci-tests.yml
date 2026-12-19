@@ -21,20 +21,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-        with:
-          toolchain: stable
-
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: host
-
-      - name: Build host crate
-        run: cargo build --manifest-path host/Cargo.toml
-
-      - name: Run host tests
-        run: cargo test --manifest-path host/Cargo.toml
+      - uses: ./.github/actions/compiler
+      - name: Test the linked Unix provider
+        working-directory: .artifacts/compiler
+        run: cargo test --locked -p spore-batch --lib
+      - name: Check the application process and controlling terminal
+        run: python3 tests/process.py
 
   spore:
     name: spore
@@ -44,41 +36,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          python-version: "3.14"
-
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-        with:
-          toolchain: 1.95
-
-      - name: Install spore CLI
-        run: uv tool install spore-lang==0.0.3
-
-      - name: Format Spore files
-        run: spore format --check
-
-      - name: Check Spore files
-        shell: bash
+      - uses: ./.github/actions/compiler
+      - name: Check the assembly and run pure tests
         run: |
-          find src/basic_cli -name '*.sp' -type f | sort | xargs -n 1 spore check
           spore check examples/hello.sp
-          spore check examples/hello-app/src/main.sp
-
-      - name: Build Spore platform API files
-        shell: bash
-        run: |
-          find src/basic_cli -name '*.sp' -type f | sort | xargs -n 1 spore build
-
-      - name: Run Spore examples
-        run: |
           spore run examples/hello.sp
-          (
-            cd examples/hello-app
-            echo "✓ Running project-mode example (default entry)"
-            spore run src/main.sp
-          )
-
-      - name: Run Spore spec tests
-        run: spore test
+          for app in examples/hello-app examples/commands; do
+            spore check "$app"
+            spore test "$app"
+            spore run "$app"
+          done
+      - name: Build and run outside the checkout
+        run: |
+          spore build examples/hello-app -o "$RUNNER_TEMP/hello"
+          cd "$RUNNER_TEMP"
+          test "$(./hello)" = 'Hello from basic-cli!'

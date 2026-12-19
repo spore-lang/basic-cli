@@ -1,0 +1,15 @@
+[package]
+name = "tool"
+version = "0.1.0"
+type = "application"
+
+[project]
+platform = "basic-cli"
+default-entry = "app"
+
+[entries.app]
+path = "main.sp"
+binding = "main"
+
+[dependencies]
+basic-cli = { path = "../.." }
