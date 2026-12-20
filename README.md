@@ -1,6 +1,6 @@
 # basic-cli
 
-`basic-cli` 0.2 is a Unix command-line platform for [Spore](https://github.com/spore-lang/spore).
+`basic-cli` 0.0.1-alpha.1 is a Unix command-line platform for [Spore](https://github.com/spore-lang/spore).
 Applications and the platform are Spore modules. The matching Unix provider
 ships in the `spore` executable; neither applications nor this package build
 a separate Rust launcher. This replaces the bootstrap `uses [...]` package.
@@ -11,7 +11,8 @@ Use the [compiler and provider revision used in CI](.github/actions/compiler/act
 not the bootstrap CLI from PyPI. To build that toolchain once:
 
 ```sh
-cargo install --locked --git https://github.com/spore-lang/spore --rev c6218a2f39bd344d33a19216d22fdd24dfb0d92a spore
+cargo install --locked --git https://github.com/spore-lang/spore \
+  --rev a01327e599225216a7a5085bbd32aa6b6d12beba spore
 ```
 
 From this repository, with `spore` on PATH:
@@ -27,8 +28,8 @@ python3 tests/process.py
 ```
 
 The `build` **subcommand of the example** just displays the decoded paths
-in declaration order. `spore build` packages checked core and the interpreter
-as a single host executable. Copy the executable to another directory and
+in declaration order. `spore build` compiles the application to a native
+executable for this host. Copy the executable to another directory and
 run it without a compiler, source checkout or package cache.
 
 ## Write an application
