@@ -1,6 +1,6 @@
 # Build artifacts
 target/
-host/target/
+/.artifacts/
 /.spore-store
 
 # OS

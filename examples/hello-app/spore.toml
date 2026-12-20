@@ -1,8 +1,7 @@
 [package]
-name = "hello-app"
+name = "hello"
 version = "0.1.0"
 type = "application"
-spore-version = ">=0.1.0"
 
 [project]
 platform = "basic-cli"
@@ -10,6 +9,7 @@ default-entry = "app"
 
 [entries.app]
 path = "main.sp"
+binding = "main"
 
 [dependencies]
 basic-cli = { path = "../.." }

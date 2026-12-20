@@ -1,0 +1,113 @@
+"""Unix boundary tests for the built application, not the compiler's stdout."""
+
+import errno
+import os
+import pty
+import select
+import shutil
+import subprocess
+import tempfile
+import termios
+import unittest
+from pathlib import Path
+
+
+class Commands(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(directory.cleanup)
+        cls.root = Path(directory.name)
+        cls.app = cls.root / "renamed tool"
+        subprocess.run(
+            ["spore", "build", "examples/commands", "--allow-terminal", "-o", cls.app],
+            check=True,
+        )
+
+    def invoke(self, *args, code=0, **kwargs):
+        proc = subprocess.run(
+            [self.app, *args], cwd=self.root, env={}, capture_output=True, timeout=10,
+            **kwargs,
+        )
+        self.assertEqual(proc.returncode, code, proc)
+        if code == 0:
+            self.assertEqual(proc.stderr, b"")
+        else:
+            self.assertEqual(proc.stdout, b"")
+        return proc.stdout.decode()
+
+    def test_route_and_decode_once_in_declaration_order(self):
+        for args in [("a b", "--output", "中文"), ("--output", "中文", "a b")]:
+            self.assertEqual(self.invoke("build", *args), "a b\n中文\n")
+        self.assertEqual(self.invoke("build", "--output", "dist", "--", "--help"), "--help\ndist\n")
+        self.assertEqual(self.invoke("inspect"), "<missing>\n<missing>\n")
+        self.assertEqual(self.invoke("inspect", "src", "--label", ""), "\nsrc\n")
+        self.assertEqual(self.invoke("inspect", "--", "-x"), "<missing>\n-x\n")
+
+    def test_help_preserves_the_invoked_name(self):
+        root = self.invoke()
+        self.assertEqual(self.invoke("--help"), root)
+        self.assertEqual(self.invoke("--"), root)
+        self.assertIn(f"usage: {self.app} inspect [--label <value>]: Str [source]: os.Path\n", self.invoke("inspect", "--help"))
+        self.assertLess(root.index("build"), root.index("inspect"))
+
+    def test_reject_before_dispatch(self):
+        for args in [
+            ("build", "a", "--output", b"\xff"), ("build", "a", "--output", ""),
+            ("build", "a", "--output=b"), ("build", "a", "--output", "b", "--output", "c"),
+            ("build", "a", "--output", "--help"), ("inspect", "--label", "-x"),
+            ("inspect", "a", "--help"), ("inspect", "a", "b"), ("unknown",),
+        ]:
+            with self.subTest(args=args):
+                self.invoke(*args, code=2)
+
+    def test_prompt_never_falls_back_to_redirected_stdin(self):
+        self.invoke("prompt", code=1, start_new_session=True, input=b"yes\n")
+
+    def test_prompt_requires_a_submitted_line(self):
+        for data, code, reply in [(b"\n", 0, b"yes"), (b" no \n", 0, b" no "), (b"\x04", 2, b""), (b"\xff\n", 1, b"")]:
+            with self.subTest(data=data):
+                pid, master = pty.fork()
+                if not pid:
+                    os.execv(self.app, [str(self.app), "prompt"])
+                try:
+                    flags = termios.tcgetattr(master)
+                    flags[3] &= ~termios.ECHO
+                    termios.tcsetattr(master, termios.TCSANOW, flags)
+                    self.assertTrue(select.select([master], [], [], 10)[0])
+                    self.assertEqual(os.read(master, 1024), b"continue? ")
+                    os.write(master, data)
+                    out = b""
+                    while select.select([master], [], [], 10)[0]:
+                        try:
+                            chunk = os.read(master, 1024)
+                        except OSError as exc:
+                            if exc.errno != errno.EIO:
+                                raise
+                            break
+                        if not chunk:
+                            break
+                        out += chunk
+                    else:
+                        self.fail("prompt did not finish")
+                finally:
+                    os.close(master)
+                    _, status = os.waitpid(pid, 0)
+                self.assertEqual((os.waitstatus_to_exitcode(status), out), (code, reply))
+
+    def test_private_host_and_runtime_effects_are_not_available_to_proofs(self):
+        project = self.root / "invalid"
+        shutil.copytree("examples/hello-app", project)
+        manifest = project / "spore.toml"
+        manifest.write_text(manifest.read_text().replace('"../.."', f'"{Path.cwd()}"'))
+        entry = project / "src/main.sp"
+        source = entry.read_text()
+        subprocess.run(["spore", "check", project], check=True)
+        for invalid in ["import native;\n" + source, source + '\nfn bad() -> Bool { cli.error("bad") }']:
+            entry.write_text(invalid)
+            result = subprocess.run(["spore", "check", project], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
