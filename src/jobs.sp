@@ -2,16 +2,14 @@ import os;
 import native;
 import task;
 
-pub static Bytes = List[os.Byte];
-
 pub type Command {
     pub field tool: Str;
     pub field args: List[Str];
-    pub field input: Bytes;
+    pub field input: List[os.Byte];
 }
 
 pub type Output {
-    pub field bytes: Bytes;
+    pub field bytes: List[os.Byte];
     pub field truncated: Bool;
     pub field eof: Bool;
 }
@@ -49,6 +47,14 @@ pub fn Reply(q: Request) -> Type {
         Request.Capture { ... } => Outcome,
         Request.Delay { ... } => Bool,
     }
+}
+
+pub(process) fn capture(cmd: Command) -> task.Task[Request, Reply, Outcome] {
+    task.Task.request[Request, Reply](Request.Capture { command: cmd })
+}
+
+pub(clock) fn delay(milliseconds: Int) -> task.Task[Request, Reply, Bool] {
+    task.Task.request[Request, Reply](Request.Delay { milliseconds: milliseconds })
 }
 
 fn submit(q: Request) ~> Int {
