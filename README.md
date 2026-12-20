@@ -12,7 +12,7 @@ not the bootstrap CLI from PyPI. To build that toolchain once:
 
 ```sh
 cargo install --locked --git https://github.com/spore-lang/spore \
-  --rev a01327e599225216a7a5085bbd32aa6b6d12beba spore
+  --rev 18e564ee5d76691c1ce69f2abfdef603d4813e3b spore
 ```
 
 From this repository, with `spore` on PATH:
