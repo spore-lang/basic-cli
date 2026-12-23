@@ -7,12 +7,17 @@ a separate Rust launcher. This replaces the bootstrap `uses [...]` package.
 
 ## Try it
 
-Use the [compiler and provider revision used in CI](.github/actions/compiler/action.yml),
-not the bootstrap CLI from PyPI. To build that toolchain once:
+Install the pinned Spore Alpha toolchain declared in [`mise.toml`](mise.toml)
+(verified via `mise.lock` and GitHub attestations):
 
 ```sh
-cargo install --locked --git https://github.com/spore-lang/spore \
-  --rev 18e564ee5d76691c1ce69f2abfdef603d4813e3b spore
+mise install
+```
+
+Or install the matching pre-release directly with `uv`:
+
+```sh
+uv tool install 'spore-lang==0.0.1a2'
 ```
 
 From this repository, with `spore` on PATH:
@@ -87,5 +92,4 @@ The old directory, write and environment effects are not silently enabled.
 
 `spore test` exercises pure decisions; [process tests](tests/process.py) run
 an actual relocated executable, check the arguments observed by handlers,
-exercise a pseudo-terminal and reject illegal imports and pure I/O. Provider
-unit tests run against the same pinned compiler checkout in CI.
+exercise a pseudo-terminal and reject illegal imports and pure I/O.
