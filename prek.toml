@@ -20,8 +20,8 @@ hooks = [
 repo = "https://github.com/tombi-toml/tombi-pre-commit"
 rev = "v1.9.0"
 hooks = [
-  { id = "tombi-format", exclude = "^Cargo\\.lock$" },
-  { id = "tombi-lint" },
+  { id = "tombi-format", exclude = "^mise\\.lock$" },
+  { id = "tombi-lint", exclude = "^mise\\.lock$" },
 ]
 
 [[repos]]
@@ -51,14 +51,14 @@ hooks = [
   {
     id = "spore-format",
     name = "Spore platform and application formatting",
-    entry = "spore format --check",
+    entry = "mise exec -- spore format --check",
     language = "system",
     files = '^(src|examples)/.*\.sp$',
   },
   {
     id = "spore-check",
     name = "Check both application contracts",
-    entry = "sh -c 'spore check examples/hello-app && spore check examples/commands'",
+    entry = "mise exec -- sh -c 'spore check examples/hello-app && spore check examples/commands'",
     language = "system",
     files = '^(spore\.toml|(src|examples)/.*\.(sp|toml))$',
     pass_filenames = false,
