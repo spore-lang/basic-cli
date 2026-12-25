@@ -51,11 +51,19 @@ class Commands(unittest.TestCase):
         self.assertIn(f"usage: {self.app} inspect [--label <value>]: Str [source]: os.Path\n", self.invoke("inspect", "--help"))
         self.assertLess(root.index("build"), root.index("inspect"))
 
+    def test_help_reports_output_failure(self):
+        reader, writer = os.pipe()
+        os.close(reader)
+        with os.fdopen(writer, "wb") as output:
+            proc = subprocess.run([self.app, "--help"], stdout=output, stderr=subprocess.PIPE, timeout=10)
+        self.assertEqual((proc.returncode, proc.stderr), (1, b""))
+
     def test_reject_before_dispatch(self):
         for args in [
             ("build", "a", "--output", b"\xff"), ("build", "a", "--output", ""),
             ("build", "a", "--output=b"), ("build", "a", "--output", "b", "--output", "c"),
             ("build", "a", "--output", "--help"), ("inspect", "--label", "-x"),
+            ("build", "a", "--output"), ("inspect", "--label"),
             ("inspect", "a", "--help"), ("inspect", "a", "b"), ("unknown",),
         ]:
             with self.subTest(args=args):
