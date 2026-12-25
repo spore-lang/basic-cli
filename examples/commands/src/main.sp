@@ -16,7 +16,10 @@ fn display(values: Values) ~> cli.Exit {
                 command.Value.Text { text: let s } => text(s),
                 command.Value.Path { path: let p } => cli.write(false, p.bytes),
             };
-            if ok, text("\n") { display(tail) } else { cli.Exit.Failure {} }
+            match ok {
+                Bool.True {} when text("\n") => display(tail),
+                _ => cli.Exit.Failure {},
+            }
         },
     }
 }
@@ -49,6 +52,14 @@ fn main(args: List[Str]) ~> cli.Exit { command.run(tree(), args) }
 
 fn rejected(args: List[Str]) -> Bool {
     match command.prepare(tree(), args) { command.Decision.Usage {} => true, _ => false }
+}
+
+fn test_root_name_must_match_before_routing() -> Bool {
+    let root = command.Command { name: command.Name.Exact { text: "tool" }, handler: command.Handler.Help {}, children: [] };
+    match command.prepare(root, ["other", "--help"]) {
+        command.Decision.Usage {} => true,
+        _ => false,
+    }
 }
 
 fn test_no_ready_on_invalid_inputs() -> Bool {
