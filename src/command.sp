@@ -3,9 +3,9 @@ import os;
 
 pub type Name {
     cases {
-        case Any;
-        case Exact { pub field text: Str; }
-        case Auto;
+        Any;
+        Exact { pub field text: Str; }
+        Auto;
     }
 }
 
@@ -18,16 +18,16 @@ pub type Parameter {
 
 pub type Value {
     cases {
-        case Missing;
-        case Text { pub field text: Str; }
-        case Path { pub field path: os.Path; }
+        Missing;
+        Text { pub field text: Str; }
+        Path { pub field path: os.Path; }
     }
 }
 
 pub type Handler {
     cases {
-        case Help;
-        case Function {
+        Help;
+        Function {
             pub field name: Str;
             pub field parameters: List[Parameter];
             pub field call: List[Value] ~> cli.Exit;
@@ -43,9 +43,9 @@ pub type Command {
 
 pub type Decision {
     cases {
-        case Usage;
-        case Help { pub field node: Command; pub field path: List[Str]; }
-        case Invoke { pub field invoke: () ~> cli.Exit; }
+        Usage;
+        Help { pub field node: Command; pub field path: List[Str]; }
+        Invoke { pub field invoke: () ~> cli.Exit; }
     }
 }
 
@@ -185,7 +185,7 @@ fn route(node: Command, args: List[Str], path: List[Str]) -> Decision {
             if token == "--help", List[Str].Empty {} = rest { Decision.Help { node: node, path: path } } else if dash(token) {
                 action(node, args, path)
             } else {
-                let found = List.inductor[Command](_ => List[Command], [], (child, _, later) =>
+                let found = List.induct[Command](_ => List[Command], [], (child, _, later) =>
                     if matches(child, token) { [child] } else { later }, node.children);
                 match found {
                     List[Command].Empty {} => action(node, args, path),

@@ -16,17 +16,17 @@ pub type Output {
 
 pub type Termination {
     cases {
-        case Exited { pub field code: Int; }
-        case Signaled { pub field signal: Int; }
+        Exited { pub field code: Int; }
+        Signaled { pub field signal: Int; }
     }
 }
 
 pub type Outcome {
     cases {
-        case Denied;
-        case Unavailable;
-        case StartFailed;
-        case Finished {
+        Denied;
+        Unavailable;
+        StartFailed;
+        Finished {
             pub field status: Termination;
             pub field written: Bool;
             pub field stdout: Output;
@@ -37,8 +37,8 @@ pub type Outcome {
 
 pub type Request {
     cases {
-        case Capture { pub field command: Command; }
-        case Delay { pub field milliseconds: Int; }
+        Capture { pub field command: Command; }
+        Delay { pub field milliseconds: Int; }
     }
 }
 
@@ -95,7 +95,7 @@ type Entry { pub field key: Int; pub field ticket: Ticket; }
 
 fn remove(table: Ref[List[Entry]], key: Int) ~> Unit {
     let entries = Ref.get(table);
-    let keep = List.inductor[Entry](_ => List[Entry], [], (e, _, rest) =>
+    let keep = List.induct[Entry](_ => List[Entry], [], (e, _, rest) =>
         if e.key == key { rest } else { List[Entry].Item { value: e, rest: rest } },
         entries
     );
@@ -105,7 +105,7 @@ fn remove(table: Ref[List[Entry]], key: Int) ~> Unit {
 fn wait(table: Ref[List[Entry]]) ~> Answer {
     let key = native.wait_any();
     let entries = Ref.get(table);
-    let found = List.inductor[Entry](_ => List[Ticket], [], (e, _, rest) =>
+    let found = List.induct[Entry](_ => List[Ticket], [], (e, _, rest) =>
         if e.key == key { [e.ticket] } else { rest },
         entries
     );
@@ -135,7 +135,7 @@ fn driver() ~> task.Driver[Request, Reply] {
         wait_any: () => wait(table),
         cancel: t => {
             let entries = Ref.get(table);
-            let key = List.inductor[Entry](_ => Int, 0, (e, _, rest) =>
+            let key = List.induct[Entry](_ => Int, 0, (e, _, rest) =>
                 if e.ticket.same(t) { e.key } else { rest },
                 entries
             );
