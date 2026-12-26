@@ -3,9 +3,9 @@ import os;
 
 pub type Name {
     cases {
-        case Any;
-        case Exact { pub field text: Str; }
-        case Auto;
+        Any;
+        Exact { pub field text: Str; }
+        Auto;
     }
 }
 
@@ -18,16 +18,16 @@ pub type Parameter {
 
 pub type Value {
     cases {
-        case Missing;
-        case Text { pub field text: Str; }
-        case Path { pub field path: os.Path; }
+        Missing;
+        Text { pub field text: Str; }
+        Path { pub field path: os.Path; }
     }
 }
 
 pub type Handler {
     cases {
-        case Help;
-        case Function {
+        Help;
+        Function {
             pub field name: Str;
             pub field parameters: List[Parameter];
             pub field call: List[Value] ~> cli.Exit;
@@ -43,9 +43,9 @@ pub type Command {
 
 pub type Decision {
     cases {
-        case Usage;
-        case Help { pub field node: Command; pub field path: List[Str]; }
-        case Invoke { pub field invoke: () ~> cli.Exit; }
+        Usage;
+        Help { pub field node: Command; pub field path: List[Str]; }
+        Invoke { pub field invoke: () ~> cli.Exit; }
     }
 }
 
@@ -96,10 +96,13 @@ fn scan(args: List[Str]) -> Args {
         List[Str].Empty {} => Args { ok: true, positions: [], flags: [] },
         List[Str].Item { value: let s, rest: let rest } => {
             if s == "--" { Args { ok: true, positions: rest, flags: [] } } else if dash(s) {
-                if s != "--help", List[Str].Item { value: let text, rest: let tail } = rest, Bool.False {} = dash(text) {
-                    let next = scan(tail);
-                    Args { ok: next.ok, positions: next.positions, flags: List[Flag].Item { value: Flag { key: s, text: text }, rest: next.flags } }
-                } else { Args { ok: false, positions: [], flags: [] } }
+                match rest {
+                    List[Str].Item { value: let text, rest: let tail } when (s != "--help", Bool.False {} = dash(text)) => {
+                        let next = scan(tail);
+                        Args { ok: next.ok, positions: next.positions, flags: List[Flag].Item { value: Flag { key: s, text: text }, rest: next.flags } }
+                    },
+                    _ => Args { ok: false, positions: [], flags: [] },
+                }
             } else {
                 let next = scan(rest);
                 Args { ok: next.ok, positions: List[Str].Item { value: s, rest: next.positions }, flags: next.flags }
@@ -185,7 +188,7 @@ fn route(node: Command, args: List[Str], path: List[Str]) -> Decision {
             if token == "--help", List[Str].Empty {} = rest { Decision.Help { node: node, path: path } } else if dash(token) {
                 action(node, args, path)
             } else {
-                let found = List.inductor[Command](_ => List[Command], [], (child, _, later) =>
+                let found = List.induct[Command](_ => List[Command], [], (child, _, later) =>
                     if matches(child, token) { [child] } else { later }, node.children);
                 match found {
                     List[Command].Empty {} => action(node, args, path),
@@ -198,9 +201,10 @@ fn route(node: Command, args: List[Str], path: List[Str]) -> Decision {
 
 ## Routing and decoding only capture the selected invocation. No I/O takes place here.
 pub fn prepare(root: Command, args: List[Str]) -> Decision {
-    if List[Str].Item { value: let token, rest: let tail } = args, matches(root, token) {
-        route(root, tail, [token])
-    } else { Decision.Usage {} }
+    match args {
+        List[Str].Item { value: let token, rest: let tail } when matches(root, token) => route(root, tail, [token]),
+        _ => Decision.Usage {},
+    }
 }
 
 fn emit(s: Str) ~> Bool {

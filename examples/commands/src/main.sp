@@ -51,6 +51,14 @@ fn rejected(args: List[Str]) -> Bool {
     match command.prepare(tree(), args) { command.Decision.Usage {} => true, _ => false }
 }
 
+fn test_root_name_must_match_before_routing() -> Bool {
+    let root = command.Command { name: command.Name.Exact { text: "tool" }, handler: command.Handler.Help {}, children: [] };
+    match command.prepare(root, ["other", "--help"]) {
+        command.Decision.Usage {} => true,
+        _ => false,
+    }
+}
+
 fn test_no_ready_on_invalid_inputs() -> Bool {
     if rejected([]), rejected(["tool", "build", "x"]), rejected(["tool", "build", "", "--output", "y"]),
     rejected(["tool", "build", "x", "--output", "--help"]), rejected(["tool", "inspect", "--label"]),

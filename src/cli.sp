@@ -3,10 +3,10 @@ import os;
 
 pub type Exit {
     cases {
-        case Success;
-        case Failure;
-        case Usage;
-        case Status { pub field code: Int; }
+        Success;
+        Failure;
+        Usage;
+        Status { pub field code: Int; }
     }
 }
 
@@ -21,8 +21,8 @@ pub fn exit_code(exit: Exit) -> Int {
 
 pub type WriteResult {
     cases {
-        case Written;
-        case Failed;
+        Written;
+        Failed;
     }
 }
 
@@ -32,9 +32,9 @@ pub fn print(text: Str) ~> WriteResult {
 
 pub type TextInput {
     cases {
-        case Ready { pub field value: Str; }
-        case End;
-        case Failure;
+        Ready { pub field value: Str; }
+        End;
+        Failure;
     }
 }
 
