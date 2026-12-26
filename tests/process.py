@@ -5,6 +5,7 @@ import os
 import pty
 import select
 import shutil
+import socket
 import subprocess
 import tempfile
 import termios
@@ -57,6 +58,27 @@ class Commands(unittest.TestCase):
         with os.fdopen(writer, "wb") as output:
             proc = subprocess.run([self.app, "--help"], stdout=output, stderr=subprocess.PIPE, timeout=10)
         self.assertEqual((proc.returncode, proc.stderr), (1, b""))
+
+    def test_output_stops_at_the_first_failed_write(self):
+        # Unlike a closed pipe, the socket rejects an oversized datagram but
+        # still accepts a stray newline or the rest of the help text.
+        oversized = "x" * 16384
+        for argv, expected in [
+            ([oversized, "--help"], b"usage: "),
+            (["tool", "inspect", "--label", oversized], b""),
+        ]:
+            reader, writer = socket.socketpair(type=socket.SOCK_DGRAM)
+            with self.subTest(command=argv[1]), reader, writer:
+                writer.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
+                writer.setblocking(False)
+                proc = subprocess.run(
+                    argv, executable=self.app, cwd=self.root, env={},
+                    stdout=writer, stderr=subprocess.PIPE, timeout=10,
+                )
+                out = b""
+                while select.select([reader], [], [], 0)[0]:
+                    out += reader.recv(len(oversized))
+                self.assertEqual((proc.returncode, out, proc.stderr), (1, expected, b""))
 
     def test_reject_before_dispatch(self):
         for args in [

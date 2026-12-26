@@ -7,13 +7,24 @@ a separate Rust launcher. This replaces the bootstrap `uses [...]` package.
 
 ## Try it
 
-Use a Spore build with the `basic-cli` 0.0.1-alpha.3 Unix provider. This
-package uses bare branches in `cases` and explicit guards so that a failed
-write stops the next write even with strict tuple evaluation.
+Install Spore 0.0.1-alpha.3 as pinned in [`mise.toml`](mise.toml)
+(verified via `mise.lock` and GitHub attestations):
 
-Package and compiler versions are independent. The released **compiler**
-0.0.1-alpha.2 pinned in [`mise.toml`](mise.toml) requires the old branch
-syntax. Use **basic-cli** 0.0.1-alpha.1 with that compiler.
+```sh
+mise install --locked github:spore-lang/spore
+```
+
+Or install the matching pre-release directly with `uv`:
+
+```sh
+uv tool install 'spore-lang==0.0.1a3'
+```
+
+The examples use this checkout directly. If your `spore.lock` pins
+`basic-cli` 0.0.1-alpha.2 at `ef3c7a0`, upgrade the platform to
+0.0.1-alpha.3 as well. Registry upgrades require both versions in the
+index. Spore 0.0.1-alpha.2 still needs `basic-cli` 0.0.1-alpha.1 for the
+old `case` syntax.
 
 From this repository, with `spore` on PATH:
 
@@ -48,7 +59,8 @@ it does not read arguments or invoke `main` during checking or linking.
   matching child and binds required or optional positional and named
   values in declaration order. `--` makes later tokens literal. `prepare`
   returns a diagnostic, help or a deferred call. Only `run` performs I/O.
-  See [the command tree](examples/commands/src/main.sp).
+  When printing help, it stops at the first failed write and returns
+  `cli.Exit.Failure`. See [the command tree](examples/commands/src/main.sp).
 - [file](src/file.sp) reads chunks of up to 4096 bytes using instance-local
   handles. An empty successful read means EOF. A stale handle has a distinct
   result. Open and read errors stop the invocation with status 2.
