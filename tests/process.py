@@ -56,6 +56,7 @@ class Commands(unittest.TestCase):
             ("build", "a", "--output", b"\xff"), ("build", "a", "--output", ""),
             ("build", "a", "--output=b"), ("build", "a", "--output", "b", "--output", "c"),
             ("build", "a", "--output", "--help"), ("inspect", "--label", "-x"),
+            ("build", "a", "--output"), ("inspect", "--label"),
             ("inspect", "a", "--help"), ("inspect", "a", "b"), ("unknown",),
         ]:
             with self.subTest(args=args):

@@ -96,10 +96,13 @@ fn scan(args: List[Str]) -> Args {
         List[Str].Empty {} => Args { ok: true, positions: [], flags: [] },
         List[Str].Item { value: let s, rest: let rest } => {
             if s == "--" { Args { ok: true, positions: rest, flags: [] } } else if dash(s) {
-                if s != "--help", List[Str].Item { value: let text, rest: let tail } = rest, Bool.False {} = dash(text) {
-                    let next = scan(tail);
-                    Args { ok: next.ok, positions: next.positions, flags: List[Flag].Item { value: Flag { key: s, text: text }, rest: next.flags } }
-                } else { Args { ok: false, positions: [], flags: [] } }
+                match rest {
+                    List[Str].Item { value: let text, rest: let tail } when (s != "--help", Bool.False {} = dash(text)) => {
+                        let next = scan(tail);
+                        Args { ok: next.ok, positions: next.positions, flags: List[Flag].Item { value: Flag { key: s, text: text }, rest: next.flags } }
+                    },
+                    _ => Args { ok: false, positions: [], flags: [] },
+                }
             } else {
                 let next = scan(rest);
                 Args { ok: next.ok, positions: List[Str].Item { value: s, rest: next.positions }, flags: next.flags }
@@ -198,9 +201,10 @@ fn route(node: Command, args: List[Str], path: List[Str]) -> Decision {
 
 ## Routing and decoding only capture the selected invocation. No I/O takes place here.
 pub fn prepare(root: Command, args: List[Str]) -> Decision {
-    if List[Str].Item { value: let token, rest: let tail } = args, matches(root, token) {
-        route(root, tail, [token])
-    } else { Decision.Usage {} }
+    match args {
+        List[Str].Item { value: let token, rest: let tail } when matches(root, token) => route(root, tail, [token]),
+        _ => Decision.Usage {},
+    }
 }
 
 fn emit(s: Str) ~> Bool {

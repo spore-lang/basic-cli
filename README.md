@@ -1,17 +1,28 @@
 # basic-cli
 
-`basic-cli` 0.0.1-alpha.2 is a Unix command-line platform for [Spore](https://github.com/spore-lang/spore).
+`basic-cli` is a Unix command-line platform for [Spore](https://github.com/spore-lang/spore).
 Applications and the platform are Spore modules. The matching Unix provider
 ships in the `spore` executable; neither applications nor this package build
 a separate Rust launcher. This replaces the bootstrap `uses [...]` package.
 
 ## Try it
 
-Use a Spore build that supports `cases { Success; Failure; }` and the
-`basic-cli` 0.0.1-alpha.2 Unix provider. Package and compiler versions are
-independent: the released **compiler** 0.0.1-alpha.2 pinned in
-[`mise.toml`](mise.toml) requires the old branch syntax. Use **basic-cli**
-0.0.1-alpha.1 with that compiler.
+Install Spore 0.0.1-alpha.3 as pinned in [`mise.toml`](mise.toml)
+(verified via `mise.lock` and GitHub attestations):
+
+```sh
+mise install --locked github:spore-lang/spore
+```
+
+Or install the matching pre-release directly with `uv`:
+
+```sh
+uv tool install 'spore-lang==0.0.1a3'
+```
+
+The examples use this checkout directly. If your `spore.lock` pins
+`basic-cli` 0.0.1-alpha.2 at `ef3c7a0`, upgrading the compiler alone
+won't fix the argument parser in that revision.
 
 From this repository, with `spore` on PATH:
 
