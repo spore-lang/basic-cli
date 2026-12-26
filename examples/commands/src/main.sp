@@ -16,7 +16,10 @@ fn display(values: Values) ~> cli.Exit {
                 command.Value.Text { text: let s } => text(s),
                 command.Value.Path { path: let p } => cli.write(false, p.bytes),
             };
-            if ok, text("\n") { display(tail) } else { cli.Exit.Failure {} }
+            match ok {
+                Bool.True {} when text("\n") => display(tail),
+                _ => cli.Exit.Failure {},
+            }
         },
     }
 }

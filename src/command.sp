@@ -211,10 +211,17 @@ fn emit(s: Str) ~> Bool {
     match cli.print(s) { cli.WriteResult.Written {} => true, _ => false }
 }
 
+fn emit_all(parts: List[Str]) ~> Bool {
+    match parts {
+        List[Str].Empty {} => true,
+        List[Str].Item { value: let part, rest: let tail } => if emit(part) { emit_all(tail) } else { false },
+    }
+}
+
 fn print_path(path: List[Str]) ~> Bool {
     match path {
         List[Str].Empty {} => true,
-        List[Str].Item { value: let name, rest: let tail } => if print_path(tail), emit(" ") { emit(name) } else { false },
+        List[Str].Item { value: let name, rest: let tail } => if print_path(tail) { emit_all([" ", name]) } else { false },
     }
 }
 
@@ -224,7 +231,7 @@ fn signature(params: List[Parameter]) ~> Bool {
         List[Parameter].Item { value: let p, rest: let tail } => {
             let left = if p.named { if p.optional { " [--" } else { " --" } } else if p.optional { " [" } else { " <" };
             let right = if p.named { if p.optional { " <value>]: " } else { " <value>: " } } else if p.optional { "]: " } else { ">: " };
-            if emit(left), emit(p.name), emit(right), emit(if p.path { "os.Path" } else { "Str" }) { signature(tail) } else { false }
+            if emit_all([left, p.name, right, if p.path { "os.Path" } else { "Str" }]) { signature(tail) } else { false }
         },
     }
 }
@@ -240,7 +247,9 @@ fn children(nodes: List[Command]) ~> Bool {
     match nodes {
         List[Command].Empty {} => true,
         List[Command].Item { value: let child, rest: let tail } =>
-            if emit("  "), emit(label(child)), describe(child) { children(tail) } else { false },
+            if emit_all(["  ", label(child)]) {
+                if describe(child) { children(tail) } else { false }
+            } else { false },
     }
 }
 
@@ -249,9 +258,14 @@ pub fn run(root: Command, args: List[Str]) ~> cli.Exit {
         Decision.Invoke { invoke: let f } => f(),
         Decision.Usage {} => if cli.error("invalid arguments; use --help\n") { cli.Exit.Usage {} } else { cli.Exit.Failure {} },
         Decision.Help { node: let node, path: let path } => {
-            if emit("usage:"), print_path(path), describe(node), emit("commands (first match wins):\n"), children(node.children) {
-                cli.Exit.Success {}
-            } else { cli.Exit.Failure {} }
+            match emit("usage:") {
+                Bool.False {} => cli.Exit.Failure {},
+                _ when (Bool.False {} = print_path(path)) => cli.Exit.Failure {},
+                _ when (Bool.False {} = describe(node)) => cli.Exit.Failure {},
+                _ when (Bool.False {} = emit("commands (first match wins):\n")) => cli.Exit.Failure {},
+                _ when children(node.children) => cli.Exit.Success {},
+                _ => cli.Exit.Failure {},
+            }
         },
     }
 }

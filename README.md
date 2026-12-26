@@ -1,6 +1,6 @@
 # basic-cli
 
-`basic-cli` is a Unix command-line platform for [Spore](https://github.com/spore-lang/spore).
+`basic-cli` 0.0.1-alpha.3 is a Unix command-line platform for [Spore](https://github.com/spore-lang/spore).
 Applications and the platform are Spore modules. The matching Unix provider
 ships in the `spore` executable; neither applications nor this package build
 a separate Rust launcher. This replaces the bootstrap `uses [...]` package.
@@ -21,8 +21,10 @@ uv tool install 'spore-lang==0.0.1a3'
 ```
 
 The examples use this checkout directly. If your `spore.lock` pins
-`basic-cli` 0.0.1-alpha.2 at `ef3c7a0`, upgrading the compiler alone
-won't fix the argument parser in that revision.
+`basic-cli` 0.0.1-alpha.2 at `ef3c7a0`, upgrade the platform to
+0.0.1-alpha.3 as well. Registry upgrades require both versions in the
+index. Spore 0.0.1-alpha.2 still needs `basic-cli` 0.0.1-alpha.1 for the
+old `case` syntax.
 
 From this repository, with `spore` on PATH:
 
@@ -57,7 +59,8 @@ it does not read arguments or invoke `main` during checking or linking.
   matching child and binds required or optional positional and named
   values in declaration order. `--` makes later tokens literal. `prepare`
   returns a diagnostic, help or a deferred call. Only `run` performs I/O.
-  See [the command tree](examples/commands/src/main.sp).
+  When printing help, it stops at the first failed write and returns
+  `cli.Exit.Failure`. See [the command tree](examples/commands/src/main.sp).
 - [file](src/file.sp) reads chunks of up to 4096 bytes using instance-local
   handles. An empty successful read means EOF. A stale handle has a distinct
   result. Open and read errors stop the invocation with status 2.
