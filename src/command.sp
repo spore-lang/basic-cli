@@ -68,21 +68,25 @@ fn matches(node: Command, token: Str) -> Bool {
 }
 
 fn dash(token: Str) -> Bool {
-    match Str.scalars(token) { List[Int].Item { value: 45, ... } => true, _ => false }
-}
-
-fn option(token: Str, name: Str) -> Bool {
     match Str.scalars(token) {
-        List[Int].Item { value: 45, rest: List[Int].Item { value: 45, rest: let tail } } => same(tail, Str.scalars(name)),
+        List[Scalar].Item { value: let c, ... } => Scalar.to_int(c) == 45,
         _ => false,
     }
 }
 
-fn same(a: List[Int], b: List[Int]) -> Bool {
+fn option(token: Str, name: Str) -> Bool {
+    match Str.scalars(token) {
+        List[Scalar].Item { value: let a, rest: List[Scalar].Item { value: let b, rest: let tail } } =>
+            if Scalar.to_int(a) == 45, Scalar.to_int(b) == 45 { same(tail, Str.scalars(name)) } else { false },
+        _ => false,
+    }
+}
+
+fn same(a: List[Scalar], b: List[Scalar]) -> Bool {
     match a {
-        List[Int].Empty {} => match b { List[Int].Empty {} => true, _ => false },
-        List[Int].Item { value: let x, rest: let xs } => match b {
-            List[Int].Item { value: let y, rest: let ys } => if x == y { same(xs, ys) } else { false },
+        List[Scalar].Empty {} => match b { List[Scalar].Empty {} => true, _ => false },
+        List[Scalar].Item { value: let x, rest: let xs } => match b {
+            List[Scalar].Item { value: let y, rest: let ys } => if x == y { same(xs, ys) } else { false },
             _ => false,
         },
     }
@@ -124,10 +128,11 @@ fn take(flags: List[Flag], name: Str) -> Pick {
     }
 }
 
-fn nonzero(xs: List[Int]) -> Bool {
+fn nonzero(xs: List[Scalar]) -> Bool {
     match xs {
-        List[Int].Empty {} => true,
-        List[Int].Item { value: let n, rest: let rest } => if n == 0 { false } else { nonzero(rest) },
+        List[Scalar].Empty {} => true,
+        List[Scalar].Item { value: let n, rest: let rest } =>
+            if Scalar.to_int(n) == 0 { false } else { nonzero(rest) },
     }
 }
 
