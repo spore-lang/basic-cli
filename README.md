@@ -2,30 +2,28 @@
 
 `basic-cli` 0.0.1-alpha.4 is a Unix command-line platform for [Spore](https://github.com/spore-lang/spore).
 Applications and the platform are Spore modules. The matching Unix provider
-ships in the `spore` executable; neither applications nor this package build
-a separate Rust launcher. This replaces the bootstrap `uses [...]` package.
+ships in the `spore` executable. Applications and the platform share that
+provider. This replaces the bootstrap `uses [...]` package.
 
 ## Try it
 
-Install Spore 0.0.1-alpha.4 as pinned in [`mise.toml`](mise.toml)
-(verified via `mise.lock` and GitHub attestations):
+The examples use the platform in this checkout. The command parser compares
+Unicode scalar sequences without normalizing case or combining marks. You can
+check it and run pure tests with the compiler pinned in [mise.toml](mise.toml).
 
 ```sh
 mise install --locked github:spore-lang/spore
+mise exec -- spore check examples/commands
+mise exec -- spore test examples/commands
 ```
 
-Or install the matching pre-release directly with `uv`:
+Running or building an application also requires a Unix provider that accepts
+`basic-cli` 0.0.1-alpha.4. Spore 0.0.1-alpha.3 through 0.0.1-alpha.5 accept
+the previous platform release. To try this checkout, use a compiler containing
+[the updated provider](https://github.com/spore-lang/spore/pull/345).
+For a registry dependency, first check that the platform version is in the index.
 
-```sh
-uv tool install 'spore-lang==0.0.1a4'
-```
-
-The examples use this checkout directly. `basic-cli` 0.0.1-alpha.4 updates
-`command.sp` for `Str.scalars : Str -> List[Scalar]` per `spore-spec#113`.
-If your `spore.lock` pins an earlier alpha release, upgrade the compiler and
-platform together; registry upgrades require both versions in the index.
-
-From this repository, with `spore` on PATH:
+With the matching `spore` on `PATH`, run these commands from this repository.
 
 ```sh
 spore check examples/hello-app

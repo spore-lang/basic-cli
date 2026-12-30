@@ -68,27 +68,23 @@ fn matches(node: Command, token: Str) -> Bool {
 }
 
 fn dash(token: Str) -> Bool {
-    match Str.scalars(token) {
-        List[Scalar].Item { value: let c, ... } => Scalar.to_int(c) == 45,
+    match (Str.scalars(token), Str.scalars("-")) {
+        (List.Item { value: let first, ... }, List.Item { value: let mark, ... }) => first == mark,
         _ => false,
     }
 }
 
 fn option(token: Str, name: Str) -> Bool {
-    match Str.scalars(token) {
-        List[Scalar].Item { value: let a, rest: List[Scalar].Item { value: let b, rest: let tail } } =>
-            if Scalar.to_int(a) == 45, Scalar.to_int(b) == 45 { same(tail, Str.scalars(name)) } else { false },
-        _ => false,
-    }
+    let expected = List.append(Str.scalars("--"), Str.scalars(name));
+    same(Str.scalars(token), expected, (x, y) => x == y)
 }
 
-fn same(a: List[Scalar], b: List[Scalar]) -> Bool {
-    match a {
-        List[Scalar].Empty {} => match b { List[Scalar].Empty {} => true, _ => false },
-        List[Scalar].Item { value: let x, rest: let xs } => match b {
-            List[Scalar].Item { value: let y, rest: let ys } => if x == y { same(xs, ys) } else { false },
-            _ => false,
-        },
+fn same[A: Type](xs: List[A], ys: List[A], equal: (A, A) -> Bool) -> Bool {
+    match (xs, ys) {
+        (List.Empty {}, List.Empty {}) => true,
+        (List.Item { value: let x, rest: let left }, List.Item { value: let y, rest: let right }) =>
+            if equal(x, y) { same(left, right, equal) } else { false },
+        _ => false,
     }
 }
 
@@ -128,11 +124,10 @@ fn take(flags: List[Flag], name: Str) -> Pick {
     }
 }
 
-fn nonzero(xs: List[Scalar]) -> Bool {
-    match xs {
-        List[Scalar].Empty {} => true,
-        List[Scalar].Item { value: let n, rest: let rest } =>
-            if Scalar.to_int(n) == 0 { false } else { nonzero(rest) },
+fn no_nul(text: Str) -> Bool {
+    match Str.scalars("\0") {
+        List.Item { value: let nul, ... } => List.every(Str.scalars(text), c => c != nul),
+        _ => false,
     }
 }
 
@@ -159,7 +154,7 @@ fn bind(params: List[Parameter], positions: List[Str], flags: List[Flag], call: 
             };
             if pick.found {
                 if p.path {
-                    if pick.text != "", nonzero(Str.scalars(pick.text)) {
+                    if pick.text != "", no_nul(pick.text) {
                         let path = Value.Path { path: os.Path.from_text(pick.text) };
                         bind(tail, xs, pick.rest, prepend(call, path))
                     } else { Decision.Usage {} }
