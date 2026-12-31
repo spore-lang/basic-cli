@@ -67,3 +67,22 @@ fn test_no_ready_on_invalid_inputs() -> Bool {
     rejected(["tool", "build", "x", "--output", "--help"]), rejected(["tool", "inspect", "--label"]),
     rejected(["tool", "inspect", "x", "--help"]), rejected(["tool", "inspect", "--label", "a", "--label", "b"]) { true } else { false }
 }
+
+fn test_only_paths_reject_nul() -> Bool {
+    if rejected(["tool", "inspect", "src\0dir"]),
+    rejected(["tool", "build", "src", "--output", "out\0"]),
+    command.Decision.Invoke { ... } = command.prepare(tree(), ["tool", "inspect", "--label", "a\0b"]) {
+        true
+    } else { false }
+}
+
+fn test_option_names_match_exact_scalar_sequences() -> Bool {
+    let handler = command.Handler.Function { name: "show", parameters: [
+        command.Parameter { name: "é", named: true, optional: false, path: false },
+    ], call: display };
+    let root = command.Command { name: command.Name.Any {}, handler: handler, children: [] };
+    if command.Decision.Invoke { ... } = command.prepare(root, ["tool", "--é", "🌱"]),
+    command.Decision.Usage {} = command.prepare(root, ["tool", "--é", "🌱"]),
+    command.Decision.Usage {} = command.prepare(root, ["tool", "--éx", "🌱"]),
+    command.Decision.Usage {} = command.prepare(root, ["tool", "-é", "🌱"]) { true } else { false }
+}

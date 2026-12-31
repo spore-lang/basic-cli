@@ -1,32 +1,30 @@
 # basic-cli
 
-`basic-cli` 0.0.1-alpha.3 is a Unix command-line platform for [Spore](https://github.com/spore-lang/spore).
+`basic-cli` 0.0.1-alpha.4 is a Unix command-line platform for [Spore](https://github.com/spore-lang/spore).
 Applications and the platform are Spore modules. The matching Unix provider
-ships in the `spore` executable; neither applications nor this package build
-a separate Rust launcher. This replaces the bootstrap `uses [...]` package.
+ships in the `spore` executable. Applications and the platform share that
+provider. This replaces the bootstrap `uses [...]` package.
 
 ## Try it
 
-Install Spore 0.0.1-alpha.3 as pinned in [`mise.toml`](mise.toml)
-(verified via `mise.lock` and GitHub attestations):
+Use [Spore 0.0.1-alpha.6](https://github.com/spore-lang/spore/releases/tag/v0.0.1-alpha.6)
+with [basic-cli 0.0.1-alpha.4](https://github.com/spore-lang/basic-cli/blob/40a54f355f2f81a2a200896a77c4f03e5e714bdb/spore.toml).
+Spore 0.0.1-alpha.3 through 0.0.1-alpha.5 can check the source and run
+pure tests, but their Unix providers require the previous platform release.
+Upgrade the compiler and platform together when building an existing application.
+
+The examples use the platform in this checkout. The command parser compares
+Unicode scalar sequences without normalizing case or combining marks.
+Install the [pinned compiler](mise.toml) and try both the parser and the Unix provider.
 
 ```sh
 mise install --locked github:spore-lang/spore
+mise exec -- spore check examples/commands
+mise exec -- spore test examples/commands
+mise exec -- spore run examples/hello-app
 ```
 
-Or install the matching pre-release directly with `uv`:
-
-```sh
-uv tool install 'spore-lang==0.0.1a3'
-```
-
-The examples use this checkout directly. If your `spore.lock` pins
-`basic-cli` 0.0.1-alpha.2 at `ef3c7a0`, upgrade the platform to
-0.0.1-alpha.3 as well. Registry upgrades require both versions in the
-index. Spore 0.0.1-alpha.2 still needs `basic-cli` 0.0.1-alpha.1 for the
-old `case` syntax.
-
-From this repository, with `spore` on PATH:
+With the matching `spore` on `PATH`, run these commands from this repository.
 
 ```sh
 spore check examples/hello-app

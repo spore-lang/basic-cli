@@ -3,26 +3,26 @@
 lockfile_version = 5
 
 [[tools."github:spore-lang/spore"]]
-version = "0.0.1-alpha.3"
+version = "0.0.1-alpha.6"
 backend = "github:spore-lang/spore"
-specifiers = ["0.0.1-alpha.3"]
+specifiers = ["0.0.1-alpha.6"]
 
 [tools."github:spore-lang/spore"."platforms.linux-arm64"]
-checksum = "sha256:f669bdb7c1ced943b51ce97226fd2419e22883d4cd29eae18c60241cd5eb7532"
-url = "https://github.com/spore-lang/spore/releases/download/v0.0.1-alpha.3/spore-0.0.1-alpha.3-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/spore-lang/spore/releases/assets/946903925"
+checksum = "sha256:94067a0d16dfb492ace87d12a61d95c6e68ba82f45f43b62382cb35eed40798a"
+url = "https://github.com/spore-lang/spore/releases/download/v0.0.1-alpha.6/spore-0.0.1-alpha.6-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/spore-lang/spore/releases/assets/975488197"
 provenance = "github-attestations"
 
 [tools."github:spore-lang/spore"."platforms.linux-x64"]
-checksum = "sha256:644a28b4d2474337cf3fe3fd73e55d7953107be9b33962b723a5bff1231140c0"
-url = "https://github.com/spore-lang/spore/releases/download/v0.0.1-alpha.3/spore-0.0.1-alpha.3-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/spore-lang/spore/releases/assets/946904008"
+checksum = "sha256:746059c2b1e6a6969f18d21dfd12d45b407014edeb5fb1a6b56d6db1a72bfbca"
+url = "https://github.com/spore-lang/spore/releases/download/v0.0.1-alpha.6/spore-0.0.1-alpha.6-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/spore-lang/spore/releases/assets/975488228"
 provenance = "github-attestations"
 
 [tools."github:spore-lang/spore"."platforms.macos-arm64"]
-checksum = "sha256:c50e1562c38f21b3c92ec3aa108a0d63feabc6afdd8c7844aae24ee6cb78f5b1"
-url = "https://github.com/spore-lang/spore/releases/download/v0.0.1-alpha.3/spore-0.0.1-alpha.3-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/spore-lang/spore/releases/assets/946903908"
+checksum = "sha256:92be988fe646c2453cbbef5e8fe982a247659d147c88e9e0b5af077bde2a981c"
+url = "https://github.com/spore-lang/spore/releases/download/v0.0.1-alpha.6/spore-0.0.1-alpha.6-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/spore-lang/spore/releases/assets/975488192"
 provenance = "github-attestations"
 
 [[tools.prek]]
