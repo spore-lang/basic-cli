@@ -133,10 +133,37 @@ class Commands(unittest.TestCase):
         entry = project / "src/main.sp"
         source = entry.read_text()
         subprocess.run(["spore", "check", project], check=True)
-        for invalid in ["import native;\n" + source, source + '\nfn bad() -> Bool { cli.error("bad") }']:
+        for invalid in [
+            "import native;\n" + source,
+            source + '\nfn bad() -> cli.WriteResult { cli.error("bad") }',
+        ]:
             entry.write_text(invalid)
             result = subprocess.run(["spore", "check", project], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
+
+    def test_all_write_helpers_return_write_result_with_default_match(self):
+        project = self.root / "write_result"
+        shutil.copytree("examples/hello-app", project)
+        manifest = project / "spore.toml"
+        manifest.write_text(manifest.read_text().replace('"../.."', f'"{Path.cwd()}"'))
+        entry = project / "src/main.sp"
+        entry.write_text(
+            "import cli;\n"
+            "import os;\n\n"
+            "fn write_all(bs: List[os.Byte]) ~> cli.WriteResult {\n"
+            '    if cli.print("a") {\n'
+            '        if cli.error("b") {\n'
+            "            if cli.number(false, 42) {\n"
+            "                cli.write(false, bs)\n"
+            "            } else { cli.WriteResult.Failed {} }\n"
+            "        } else { cli.WriteResult.Failed {} }\n"
+            "    } else { cli.WriteResult.Failed {} }\n"
+            "}\n\n"
+            "fn main(args: List[Str]) ~> cli.Exit {\n"
+            "    if write_all([]) { cli.Exit.Success {} } else { cli.Exit.Failure {} }\n"
+            "}\n"
+        )
+        subprocess.run(["spore", "check", project], check=True)
 
 
 if __name__ == "__main__":

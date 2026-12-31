@@ -3,21 +3,17 @@ import command;
 
 static Values = List[command.Value];
 
-fn text(s: Str) ~> Bool {
-    match cli.print(s) { cli.WriteResult.Written {} => true, _ => false }
-}
-
 fn display(values: Values) ~> cli.Exit {
     match values {
         List[command.Value].Empty {} => cli.Exit.Success {},
         List[command.Value].Item { value: let v, rest: let tail } => {
             let ok = match v {
-                command.Value.Missing {} => text("<missing>"),
-                command.Value.Text { text: let s } => text(s),
+                command.Value.Missing {} => cli.print("<missing>"),
+                command.Value.Text { text: let s } => cli.print(s),
                 command.Value.Path { path: let p } => cli.write(false, p.bytes),
             };
             match ok {
-                Bool.True {} when text("\n") => display(tail),
+                cli.WriteResult.Written {} when cli.print("\n") => display(tail),
                 _ => cli.Exit.Failure {},
             }
         },
@@ -26,7 +22,7 @@ fn display(values: Values) ~> cli.Exit {
 
 fn ask(values: Values) ~> cli.Exit {
     match cli.prompt("continue? ", "yes") {
-        cli.TextInput.Ready { value: let s } => if text(s) { cli.Exit.Success {} } else { cli.Exit.Failure {} },
+        cli.TextInput.Ready { value: let s } => if cli.print(s) { cli.Exit.Success {} } else { cli.Exit.Failure {} },
         cli.TextInput.End {} => cli.Exit.Usage {},
         cli.TextInput.Failure {} => cli.Exit.Failure {},
     }
