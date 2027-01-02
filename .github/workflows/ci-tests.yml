@@ -41,15 +41,18 @@ jobs:
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           install_args: github:spore-lang/spore
-      - name: Check the assembly and run pure tests
+      - name: Check, audit, test, and run progressive examples
         run: |
-          spore check examples/hello.sp
-          spore run examples/hello.sp
-          for app in examples/hello-app examples/commands; do
+          spore format --check src examples
+          for app in examples/hello-app examples/commands examples/file-reader examples/task-runner; do
             spore check "$app"
+            spore audit "$app"
             spore test "$app"
-            spore run "$app"
           done
+          spore run examples/hello-app
+          spore run examples/commands -- build --output dist src
+          spore run --allow-argv-read examples/file-reader -- README.md
+          spore run --allow-argv-exec '1,:::' examples/task-runner -- 2000 /bin/echo hello
       - name: Build and run outside the checkout
         run: |
           spore build examples/hello-app -o "$RUNNER_TEMP/hello"

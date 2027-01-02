@@ -1,3 +1,4 @@
+# Public CLI facade: typed exit statuses, console streams, and TTY prompts.
 import native;
 import os;
 

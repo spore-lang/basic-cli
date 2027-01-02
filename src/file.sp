@@ -1,3 +1,4 @@
+# Public file facade backed by instance-local generational `HostHandle` tokens.
 import native;
 import os;
 
