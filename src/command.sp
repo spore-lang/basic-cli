@@ -1,3 +1,5 @@
+# Declarative command tree: keeps pure routing (`prepare -> Decision`) separate
+# from effectful execution (`run ~> cli.Exit`) so apps can unit-test under zero grants.
 import cli;
 import os;
 

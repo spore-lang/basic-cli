@@ -1,14 +1,17 @@
 """Unix boundary tests for the built application, not the compiler's stdout."""
 
 import errno
+import json
 import os
 import pty
 import select
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import termios
+import time
 import unittest
 from pathlib import Path
 
@@ -137,6 +140,143 @@ class Commands(unittest.TestCase):
             entry.write_text(invalid)
             result = subprocess.run(["spore", "check", project], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
+
+
+class AuditTests(unittest.TestCase):
+    def test_examples_audit_clean_without_implicit_externals_or_axioms(self):
+        for app in (
+            "examples/hello-app",
+            "examples/commands",
+            "examples/file-reader",
+            "examples/task-runner",
+        ):
+            with self.subTest(app=app):
+                proc = subprocess.run(
+                    ["spore", "audit", "--json", app],
+                    capture_output=True,
+                    check=True,
+                    text=True,
+                    timeout=30,
+                )
+                report = json.loads(proc.stdout)
+                self.assertEqual(report["target"], "spore-basic-cli-v1")
+                self.assertEqual(report["platform"], "basic-cli@0.0.1-alpha.4")
+                self.assertEqual(report["axioms"], [])
+                self.assertEqual(report["unresolved"], 0)
+                externs = report["externs"]
+                self.assertEqual(len(externs), 21)
+                self.assertTrue(all(not item["implicit"] for item in externs))
+
+
+class FileReaderTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(directory.cleanup)
+        cls.root = Path(directory.name)
+        cls.allowed = cls.root / "file-reader"
+        cls.denied = cls.root / "file-reader-denied"
+        subprocess.run(
+            ["spore", "build", "examples/file-reader", "--allow-argv-read", "-o", cls.allowed],
+            check=True,
+        )
+        subprocess.run(
+            ["spore", "build", "examples/file-reader", "-o", cls.denied],
+            check=True,
+        )
+
+    def test_reads_file_and_stdin_when_granted_and_rejects_without_grant(self):
+        sample = self.root / "sample.txt"
+        sample.write_bytes(b"alpha\nbeta\ngamma")
+
+        ok_file = subprocess.run(
+            [self.allowed, str(sample)],
+            cwd=self.root,
+            env={},
+            capture_output=True,
+            timeout=10,
+        )
+        self.assertEqual((ok_file.returncode, ok_file.stdout, ok_file.stderr), (0, b"bytes=16 lines=2\n", b""))
+
+        ok_stdin = subprocess.run(
+            [self.allowed, "-"],
+            cwd=self.root,
+            env={},
+            input=b"hi\n",
+            capture_output=True,
+            timeout=10,
+        )
+        self.assertEqual((ok_stdin.returncode, ok_stdin.stdout, ok_stdin.stderr), (0, b"bytes=3 lines=1\n", b""))
+
+        missing = subprocess.run(
+            [self.allowed, str(self.root / "missing.txt")],
+            cwd=self.root,
+            env={},
+            capture_output=True,
+            timeout=10,
+        )
+        self.assertEqual(missing.returncode, 2)
+
+        denied = subprocess.run(
+            [self.denied, str(sample)],
+            cwd=self.root,
+            env={},
+            capture_output=True,
+            timeout=10,
+        )
+        self.assertEqual(denied.returncode, 2)
+
+
+class TaskRunnerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(directory.cleanup)
+        cls.root = Path(directory.name)
+        cls.allowed = cls.root / "task-runner"
+        cls.denied = cls.root / "task-runner-denied"
+        cls.python = os.path.abspath(sys.executable)
+        subprocess.run(
+            ["spore", "build", "examples/task-runner", "--allow-argv-exec", "1,:::", "-o", cls.allowed],
+            check=True,
+        )
+        subprocess.run(
+            ["spore", "build", "examples/task-runner", "-o", cls.denied],
+            check=True,
+        )
+
+    def test_runs_allowed_command_cancels_on_timeout_and_rejects_denied(self):
+        ok = subprocess.run(
+            [self.allowed, "5000", self.python, "-c", "print('hello-task')"],
+            cwd=self.root,
+            env={},
+            capture_output=True,
+            timeout=10,
+        )
+        self.assertEqual((ok.returncode, ok.stdout, ok.stderr), (0, b"hello-task\n", b""))
+
+        started = time.monotonic()
+        timed_out = subprocess.run(
+            [self.allowed, "150", self.python, "-c", "import time; time.sleep(5)"],
+            cwd=self.root,
+            env={},
+            capture_output=True,
+            timeout=10,
+        )
+        elapsed = time.monotonic() - started
+        self.assertEqual(timed_out.returncode, 124)
+        self.assertIn(b"timed out", timed_out.stderr)
+        self.assertLess(elapsed, 3.5)
+
+        denied = subprocess.run(
+            [self.denied, "5000", self.python, "-c", "print('nope')"],
+            cwd=self.root,
+            env={},
+            capture_output=True,
+            timeout=10,
+        )
+        self.assertEqual(denied.returncode, 2)
+        self.assertIn(b"denied", denied.stderr)
 
 
 if __name__ == "__main__":

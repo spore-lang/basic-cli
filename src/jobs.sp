@@ -1,3 +1,6 @@
+# Internal cooperative task scheduler (`task.Driver[Request, Reply]`).
+# Exposes `Request`/`Reply`/`Outcome` types publicly while limiting raw submission
+# primitives to sibling modules via `pub(process)` and `pub(clock)`.
 import os;
 import native;
 import task;

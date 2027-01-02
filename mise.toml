@@ -14,3 +14,29 @@ run = [
   "prek validate-config prek.toml",
   "prek run --all-files",
 ]
+
+[tasks.audit]
+description = "Audit all progressive examples for assumptions and externals"
+run = [
+  "mise exec -- spore audit examples/hello-app",
+  "mise exec -- spore audit examples/commands",
+  "mise exec -- spore audit examples/file-reader",
+  "mise exec -- spore audit examples/task-runner",
+]
+
+[tasks.test]
+description = "Run pure Spore unit tests and relocated Unix host boundary tests"
+run = [
+  "mise exec -- spore test examples/hello-app",
+  "mise exec -- spore test examples/commands",
+  "mise exec -- spore test examples/file-reader",
+  "mise exec -- spore test examples/task-runner",
+  "mise exec -- python3 tests/process.py",
+]
+
+[tasks.format]
+description = "Format Spore sources and TOML files"
+run = [
+  "mise exec -- spore format src examples",
+  "prek run tombi-format --all-files",
+]

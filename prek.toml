@@ -57,8 +57,8 @@ hooks = [
   },
   {
     id = "spore-check",
-    name = "Check both application contracts",
-    entry = "mise exec -- sh -c 'spore check examples/hello-app && spore check examples/commands'",
+    name = "Check all progressive example contracts",
+    entry = "mise exec -- sh -c 'spore check examples/hello-app && spore check examples/commands && spore check examples/file-reader && spore check examples/task-runner'",
     language = "system",
     files = '^(spore\.toml|(src|examples)/.*\.(sp|toml))$',
     pass_filenames = false,

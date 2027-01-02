@@ -1,0 +1,15 @@
+[package]
+name = "file-reader"
+version = "0.0.1-alpha.1"
+type = "application"
+
+[project]
+platform = "basic-cli"
+default-entry = "app"
+
+[entries.app]
+path = "main.sp"
+binding = "main"
+
+[dependencies]
+basic-cli = { path = "../.." }

@@ -1,3 +1,4 @@
+# Public subprocess facade built on top of the shared `jobs` task driver.
 import jobs;
 import os;
 import task;

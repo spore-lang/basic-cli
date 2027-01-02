@@ -1,5 +1,8 @@
 # basic-cli：最小 MLTT platform spec
 
+> **历史提案存档**：本目录保留早期基于 MLTT 的设计草稿，**不是可执行源码**。
+> 如果你在开发新平台或查对当前版本实现，请直接阅读 [README](../README.md)、[分步开发指南](../docs/build-a-platform.md)、[架构说明](../docs/architecture.md) 与 [src/](../src/)。
+
 这是规约稿，尚未完成新版类型、效果、生成器和真实进程验证。
 [platform.sp](platform.sp) 定义宿主入口、分派和退出；
 [operations.sp](operations.sp) 定义命令、参数、名称匹配、终端提示及边界契约。
