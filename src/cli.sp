@@ -25,11 +25,14 @@ pub type WriteResult {
         Written;
         Failed;
     }
+    match WriteResult.Written {};
 }
 
-pub fn print(text: Str) ~> WriteResult {
-    if native.text(false, text) { WriteResult.Written {} } else { WriteResult.Failed {} }
+fn write_result(ok: Bool) -> WriteResult {
+    if ok { WriteResult.Written {} } else { WriteResult.Failed {} }
 }
+
+pub fn print(text: Str) ~> WriteResult { write_result(native.text(false, text)) }
 
 pub type TextInput {
     cases {
@@ -50,6 +53,6 @@ pub fn prompt(label: Str, fallback: Str) ~> TextInput {
     }
 }
 
-pub fn error(text: Str) ~> Bool { native.text(true, text) }
-pub fn number(stderr: Bool, n: Int) ~> Bool { native.integer(stderr, n) }
-pub fn write(stderr: Bool, bytes: List[os.Byte]) ~> Bool { native.write(stderr, bytes) }
+pub fn error(text: Str) ~> WriteResult { write_result(native.text(true, text)) }
+pub fn number(stderr: Bool, n: Int) ~> WriteResult { write_result(native.integer(stderr, n)) }
+pub fn write(stderr: Bool, bytes: List[os.Byte]) ~> WriteResult { write_result(native.write(stderr, bytes)) }
